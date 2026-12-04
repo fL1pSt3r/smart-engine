@@ -24,7 +24,7 @@ std::vector<ecs::Entity> createScene(Simulation& simulation) {
         .y = -0.8f + 1 * 0.4f
     });
     world.addComponent(robot, ecs::Velocity{});
-    world.addComponent(robot, ecs::PointCollider{});
+    world.addComponent(robot, ecs::CircleCollider{.radius = 0.1f});
     robots.push_back(robot);
 
     auto addWall = [&](float x, float y, float halfWidth, float halfHeight) {

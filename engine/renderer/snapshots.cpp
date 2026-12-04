@@ -29,6 +29,16 @@ RenderSnapshot buildRenderSnapshot(ecs::World& world) {
         );
     }
 
+    for (auto [entity, pos, circle] : world.query<ecs::Position, ecs::CircleCollider>()) {
+        snapshot.circles.push_back(
+            RenderCircle{
+                .x = pos.x,
+                .y = pos.y,
+                .radius = circle.radius
+            }
+        );
+    }
+
     return snapshot;
 }
 

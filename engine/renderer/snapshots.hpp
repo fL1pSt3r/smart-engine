@@ -17,9 +17,16 @@ struct RenderBox {
     float halfHeight;
 };
 
+struct RenderCircle {
+    float x;
+    float y;
+    float radius;
+};
+
 struct RenderSnapshot {
     std::vector<RenderPoint> points;
     std::vector<RenderBox> boxes;
+    std::vector<RenderCircle> circles;
 };
 
 RenderSnapshot buildRenderSnapshot(ecs::World& world);

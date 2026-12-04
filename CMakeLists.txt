@@ -13,6 +13,7 @@ add_library(engine STATIC
         engine/simulation/simulation.cpp
         engine/geometry/collision.cpp
         engine/runtime/runtime.cpp
+        engine/systems/differential_drive.cpp
 )
 
 target_include_directories(engine PUBLIC
@@ -22,7 +23,10 @@ target_include_directories(engine PUBLIC
 add_executable(world_tests tests/world_tests.cpp)
 target_link_libraries(world_tests PRIVATE engine)
 
-foreach(target engine world_tests)
+add_executable(collision_tests tests/collision_tests.cpp)
+target_link_libraries(collision_tests PRIVATE engine)
+
+foreach(target engine world_tests collision_tests)
     target_compile_options(${target} PRIVATE
             -Wall -Wextra -Wpedantic
     )

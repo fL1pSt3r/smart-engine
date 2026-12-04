@@ -18,14 +18,25 @@ namespace engine::systems {
             float allowedPart = 1.0f;
             bool collided = false;
 
-            // обработка столкновений точек с прямоугольниками
-            if (world.hasComponent<ecs::PointCollider>(entity)) {
+            const bool isCircle = world.hasComponent<ecs::CircleCollider>(entity);
+            const bool isPoint = world.hasComponent<ecs::PointCollider>(entity);
+            const bool isBox = world.hasComponent<ecs::BoxCollider>(entity);
+            if (isCircle || isBox || isPoint) {
                 for (auto [wallEntity, wallPos, box] : walls) {
                     if (wallEntity == entity) {
                         continue;
                     }
 
-                    const auto hit = geometry::blockingSegmentBoxHit(pos, end, wallPos, box);
+                    std::optional<float> hit;
+                    if (isCircle) {
+                        const auto& circle = world.getComponent<ecs::CircleCollider>(entity);
+                        hit = geometry::movingCircleBoxHit(pos, end, circle, wallPos, box);
+                    } else if (isBox) {
+                        const auto& movingBox = world.getComponent<ecs::BoxCollider>(entity);
+                        hit = geometry::movingBoxBoxHit(pos, end, movingBox, wallPos, box);
+                    } else {
+                        hit = geometry::blockingSegmentBoxHit(pos, end, wallPos, box);
+                    }
                     if (hit && *hit <= allowedPart) {
                         allowedPart = *hit;
                         collided = true;

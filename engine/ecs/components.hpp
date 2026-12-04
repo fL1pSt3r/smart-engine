@@ -26,6 +26,10 @@ namespace engine::ecs {
 
     };
 
+    struct CircleCollider {
+        float radius = 0.1f;
+    };
+
     // половины размеров прямоугольника, чтобы было легче считать его границы (центр + половины)
     struct BoxCollider {
         float halfWidth;

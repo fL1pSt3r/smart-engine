@@ -6,6 +6,8 @@
 #include <SDL3/SDL.h>
 #include <stdexcept>
 #include <string>
+#include <algorithm>
+#include <cmath>
 
 namespace engine {
 
@@ -64,6 +66,23 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
             .w = 4.0f, .h = 4.0f
         };
         SDL_RenderFillRect(renderer, &marker);
+    }
+
+    SDL_SetRenderDrawColor(renderer, 80, 220, 255, 255);
+    for (const auto [x, y, radius] : snapshot.circles) {
+        const float centerX = originX + x * pixelsPerUnit;
+        const float centerY = originY - y * pixelsPerUnit;
+        const float pixelRadius = radius * pixelsPerUnit;
+
+        const int firstRow = static_cast<int>(std::ceil(-pixelRadius));
+        const int lastRow = static_cast<int>(std::floor(pixelRadius));
+
+        for (int row = firstRow; row <= lastRow; ++row) {
+            const float dy = static_cast<float>(row);
+            const float halfWidth = std::sqrt(std::max(0.0f, pixelRadius * pixelRadius - dy * dy));
+
+            SDL_RenderLine(renderer, centerX - halfWidth, centerY + dy, centerX + halfWidth, centerY + dy);
+        }
     }
 }
 
