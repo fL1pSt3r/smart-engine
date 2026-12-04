@@ -45,8 +45,8 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
     const float originY = static_cast<float>(height) / 2.0f;
 
     // Рисуем прямоугольники
-    SDL_SetRenderDrawColor(renderer, 255, 80, 80, 255);
-    for (const auto [x, y, halfWidth, halfHeight] : snapshot.boxes) {
+    for (const auto [x, y, halfWidth, halfHeight, color] : snapshot.boxes) {
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
         const SDL_FRect rect{
             .x = originX + (x - halfWidth) * pixelsPerUnit,
             .y = originY - (y + halfHeight) * pixelsPerUnit,
@@ -57,8 +57,8 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
     }
 
     // Рисуем точки
-    SDL_SetRenderDrawColor(renderer, 80, 220, 255, 255);
-    for (const auto [x, y] : snapshot.points) {
+    for (const auto [x, y, color] : snapshot.points) {
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
         // Фактически эта точка, но для наглядности делаем ее больше.
         const SDL_FRect marker{
             .x = originX + x * pixelsPerUnit - 4.0f,
@@ -68,8 +68,8 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
         SDL_RenderFillRect(renderer, &marker);
     }
 
-    SDL_SetRenderDrawColor(renderer, 80, 220, 255, 255);
-    for (const auto [x, y, radius] : snapshot.circles) {
+    for (const auto [x, y, radius, color] : snapshot.circles) {
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
         const float centerX = originX + x * pixelsPerUnit;
         const float centerY = originY - y * pixelsPerUnit;
         const float pixelRadius = radius * pixelsPerUnit;
@@ -84,6 +84,20 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
             SDL_RenderLine(renderer, centerX - halfWidth, centerY + dy, centerX + halfWidth, centerY + dy);
         }
     }
+
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+    SDL_GetRenderScale(renderer, &scaleX, &scaleY);
+
+    for (const auto& text : snapshot.texts) {
+        if (!std::isfinite(text.scale) || text.scale <= 0.0f) continue;
+
+        SDL_SetRenderDrawColor(renderer, text.color.r, text.color.g, text.color.b, text.color.a);
+        SDL_SetRenderScale(renderer, scaleX * text.scale, scaleY * text.scale);
+        SDL_RenderDebugText(renderer, text.x / text.scale, text.y / text.scale, text.text.c_str());
+    }
+
+    SDL_SetRenderScale(renderer, scaleX, scaleY);
 }
 
 // Выводим из бекбуфера в графику

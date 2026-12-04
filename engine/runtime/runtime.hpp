@@ -7,6 +7,7 @@
 #include <functional>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace engine {
 
@@ -31,6 +32,8 @@ public:
 
     bool isRunning() const;
     void setBeforeStep(BeforeStep action);
+    // однокраотные команды выполняются перед обработкой управления на ближайшем шаге.
+    void enqueueBeforeStep(BeforeStep action);
     RenderSnapshot getSnapshot() const;
     void rethrowIfFailed() const;
 
@@ -49,6 +52,7 @@ private:
     mutable std::mutex mutex;
 
     BeforeStep beforeStep;
+    std::vector<BeforeStep> pendingActions;
     RenderSnapshot snapshot;
     std::exception_ptr error;
 };

@@ -53,6 +53,11 @@ void Runtime::setBeforeStep(BeforeStep action) {
     beforeStep = std::move(action);
 }
 
+void Runtime::enqueueBeforeStep(BeforeStep action) {
+    std::lock_guard lock(mutex);
+    pendingActions.push_back(std::move(action));
+}
+
 RenderSnapshot Runtime::getSnapshot() const {
     std::lock_guard lock(mutex);
     return snapshot;
@@ -89,10 +94,16 @@ void Runtime::run() {
 
             while (running.load() && accumulator >= stepDuration) {
                 BeforeStep action;
+                std::vector<BeforeStep> actions;
 
                 {
                     std::lock_guard lock(mutex);
                     action = beforeStep;
+                    actions.swap(pendingActions);
+                }
+
+                for (auto& pending : actions) {
+                    pending(simulation.getWorld());
                 }
 
                 if (action) {

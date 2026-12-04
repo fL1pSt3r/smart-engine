@@ -5,48 +5,48 @@
 #include <vector>
 
 #include "ecs/components.hpp"
+#include "finish.hpp"
+#include "level.hpp"
 #include "platform/platform.hpp"
 #include "renderer/renderer.hpp"
 #include "simulation/simulation.hpp"
 #include "systems/movement.hpp"
+#include "systems/map.hpp"
 #include "renderer/snapshots.hpp"
 #include "runtime/runtime.hpp"
 
 using namespace engine;
 
-std::vector<ecs::Entity> createScene(Simulation& simulation) {
-    auto& world = simulation.getWorld();
+systems::Map createMap() {
+    systems::Map map;
 
-    std::vector<ecs::Entity> robots;
-    const auto robot = world.createEntity();
-    world.addComponent(robot, ecs::Position{
-        .x = -1.4f + 1 * 0.6f,
-        .y = -0.8f + 1 * 0.4f
-    });
-    world.addComponent(robot, ecs::Velocity{});
-    world.addComponent(robot, ecs::CircleCollider{.radius = 0.1f});
-    robots.push_back(robot);
+    // границы карты
+    map.addWall({{-1.8f, 0.0f}, {0.05f, 1.25f}});
+    map.addWall({{1.8f, 0.0f}, {0.05f, 1.25f}});
+    map.addWall({{0.0f, -1.2f}, {1.8f, 0.05f}});
+    map.addWall({{0.0f, 1.2f}, {1.8f, 0.05f}});
 
-    auto addWall = [&](float x, float y, float halfWidth, float halfHeight) {
-        const auto wall = world.createEntity();
-        world.addComponent(wall, ecs::Position{.x = x, .y = y});
-        world.addComponent(wall, ecs::BoxCollider{
-            .halfWidth = halfWidth, .halfHeight = halfHeight
-        });
-    };
-
-    // Границы сцены.
-    addWall(-1.8f, 0.0f, 0.05f, 1.25f);
-    addWall(1.8f, 0.0f, 0.05f, 1.25f);
-    addWall(0.0f, -1.2f, 1.8f, 0.05f);
-    addWall(0.0f, 1.2f, 1.8f, 0.05f);
-
-    // По одному препятствию напротив каждого ряда роботов.
+    // препятствия
     for (int row = 0; row < 5; ++row) {
-        addWall(0.65f, -0.8f + row * 0.4f, 0.12f, 0.12f);
+        map.addWall({
+            .position = {.x = 0.65f, .y = -0.8f + row * 0.4f},
+            .collider = {.halfWidth = 0.12f, .halfHeight = 0.12f}
+        });
     }
 
-    return robots;
+    // робот
+    map.addRobot({
+        .position = {.x = -0.8f, .y = -0.4f},
+        .radius = 0.1f
+    });
+
+    // финиш
+    map.addGoal({
+        .position = {.x = 1.3f, .y = 0.8f},
+        .area = {.radius = 0.2f}
+    });
+
+    return map;
 }
 
 struct ControlState {
@@ -71,6 +71,11 @@ ControlState readControl(const Platform& platform) {
 void updateRobotControl(ecs::World& world, ecs::Entity robot, const ControlState& control) {
     constexpr float maxSpeed = 0.5f;
     auto& velocity = world.getComponent<ecs::Velocity>(robot);
+    if (world.getComponent<ecs::GoalProgress>(robot).reached) {
+        velocity = {};
+        return;
+    }
+
     velocity.x = control.x * maxSpeed;
     velocity.y = control.y * maxSpeed;
 }
@@ -81,17 +86,26 @@ int main() {
         Renderer renderer(platform);
 
         Simulation simulation;
-        const auto robots = createScene(simulation);
+
+        game::Level level(createMap());
+        level.reset(simulation.getWorld());
 
         simulation.addSystem(systems::Movement::update);
+        simulation.addSystem(game::Finish::update);
         Runtime runtime(simulation);
         runtime.start();
 
         while (runtime.isRunning() && platform.pollEvents()) {
             const auto input = readControl(platform);
 
-            runtime.setBeforeStep([robots, input](ecs::World& world) {
-                for (const auto robot : robots) {
+            if (platform.isKeyPressed(Keys::R)) {
+                runtime.enqueueBeforeStep([&level](ecs::World& world) {
+                    level.reset(world);
+                });
+            }
+
+            runtime.setBeforeStep([&level, input](ecs::World& world) {
+                for (const auto robot : level.getRobots()) {
                     updateRobotControl(world, robot, input);
                 }
             });

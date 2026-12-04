@@ -7,6 +7,18 @@
 #include <string>
 
 namespace engine {
+namespace {
+SDL_Scancode getScancode(Keys key) {
+    switch (key) {
+        case Keys::W: return SDL_SCANCODE_W;
+        case Keys::A: return SDL_SCANCODE_A;
+        case Keys::S: return SDL_SCANCODE_S;
+        case Keys::D: return SDL_SCANCODE_D;
+        case Keys::R: return SDL_SCANCODE_R;
+        default: return SDL_SCANCODE_UNKNOWN;
+    }
+}
+}
 
 Platform::Platform(const char* title, const int width, const int height) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -30,8 +42,17 @@ Platform::~Platform() {
 
 // обработка событий платформы: клавиатура, мышь, взаимодействие с окном
 bool Platform::pollEvents() {
+    pressedKeys.fill(false);
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
+            event.key.windowID == SDL_GetWindowID(window)) {
+            for (std::size_t i = 0; i < pressedKeys.size(); ++i) {
+                if (event.key.scancode == getScancode(static_cast<Keys>(i))) {
+                    pressedKeys[i] = true;
+                }
+            }
+        }
         if (event.type == SDL_EVENT_GAMEPAD_ADDED && !gamepad) {
             gamepad = SDL_OpenGamepad(event.gdevice.which);
             if (gamepad) {
@@ -89,17 +110,16 @@ float Platform::getGamepadAxis(GamepadAxis axis) const {
 bool Platform::isKeyDown(Keys key) const {
     if (SDL_GetKeyboardFocus() != window) return false;
 
-    SDL_Scancode scancode;
-    switch (key) {
-        case Keys::W: scancode = SDL_SCANCODE_W; break;
-        case Keys::A: scancode = SDL_SCANCODE_A; break;
-        case Keys::S: scancode = SDL_SCANCODE_S; break;
-        case Keys::D: scancode = SDL_SCANCODE_D; break;
-        default: return false;
-    }
+    const auto scancode = getScancode(key);
+    if (scancode == SDL_SCANCODE_UNKNOWN) return false;
 
     const bool* keys = SDL_GetKeyboardState(nullptr);
     return keys[scancode];
 
+}
+
+bool Platform::isKeyPressed(Keys key) const {
+    const auto index = static_cast<std::size_t>(key);
+    return index < pressedKeys.size() && pressedKeys[index];
 }
 }

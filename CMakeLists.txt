@@ -7,6 +7,8 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+find_package(Threads REQUIRED)
+
 add_library(engine STATIC
         engine/ecs/world.cpp
         engine/systems/movement.cpp
@@ -14,7 +16,10 @@ add_library(engine STATIC
         engine/geometry/collision.cpp
         engine/runtime/runtime.cpp
         engine/systems/differential_drive.cpp
+        engine/systems/map.cpp
 )
+
+target_link_libraries(engine PUBLIC Threads::Threads)
 
 target_include_directories(engine PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/engine"
@@ -26,7 +31,10 @@ target_link_libraries(world_tests PRIVATE engine)
 add_executable(collision_tests tests/collision_tests.cpp)
 target_link_libraries(collision_tests PRIVATE engine)
 
-foreach(target engine world_tests collision_tests)
+add_executable(finish_tests tests/finish_tests.cpp game/finish.cpp game/level.cpp engine/renderer/snapshots.cpp)
+target_link_libraries(finish_tests PRIVATE engine)
+
+foreach(target engine world_tests collision_tests finish_tests)
     target_compile_options(${target} PRIVATE
             -Wall -Wextra -Wpedantic
     )
@@ -35,7 +43,6 @@ endforeach()
 option(SMART_ENGINE_BUILD_GAME "Build the SDL application" ON)
 
 if(SMART_ENGINE_BUILD_GAME)
-    find_package(Threads REQUIRED)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL/CMakeLists.txt")
         message(FATAL_ERROR
                 "SDL submodule is missing. Run: git submodule update --init --recursive")
@@ -51,7 +58,7 @@ if(SMART_ENGINE_BUILD_GAME)
     target_link_libraries(engine_graphics PUBLIC engine PRIVATE SDL3::SDL3)
     target_compile_options(engine_graphics PRIVATE -Wall -Wextra -Wpedantic)
 
-    add_executable(robot_game game/main.cpp)
+    add_executable(robot_game game/main.cpp game/finish.cpp game/level.cpp)
     target_link_libraries(robot_game PRIVATE engine_graphics SDL3::SDL3 Threads::Threads)
     target_compile_options(robot_game PRIVATE -Wall -Wextra -Wpedantic)
 endif()

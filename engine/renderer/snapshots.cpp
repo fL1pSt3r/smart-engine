@@ -9,34 +9,47 @@ RenderSnapshot buildRenderSnapshot(ecs::World& world) {
 
     RenderSnapshot snapshot;
 
-    for (auto [entity, pos, box] : world.query<ecs::Position, ecs::BoxCollider>()) {
+    for (auto [entity, pos, box] : world.query<ecs::Position, ecs::BoxVisual>()) {
         snapshot.boxes.push_back(
             RenderBox{
                 .x = pos.x,
                 .y = pos.y,
                 .halfWidth = box.halfWidth,
-                .halfHeight = box.halfHeight
+                .halfHeight = box.halfHeight,
+                .color = box.color
             }
         );
     }
 
-    for (auto [entity, pos, point] : world.query<ecs::Position, ecs::PointCollider>()) {
+    for (auto [entity, pos, point] : world.query<ecs::Position, ecs::PointVisual>()) {
         snapshot.points.push_back(
             RenderPoint{
                 .x = pos.x,
-                .y = pos.y
+                .y = pos.y,
+                .color = point.color
             }
         );
     }
 
-    for (auto [entity, pos, circle] : world.query<ecs::Position, ecs::CircleCollider>()) {
+    for (auto [entity, pos, circle] : world.query<ecs::Position, ecs::CircleVisual>()) {
         snapshot.circles.push_back(
             RenderCircle{
                 .x = pos.x,
                 .y = pos.y,
-                .radius = circle.radius
+                .radius = circle.radius,
+                .color = circle.color
             }
         );
+    }
+
+    for (auto [entity, text] : world.query<ecs::TextVisual>()) {
+        snapshot.texts.push_back(RenderText{
+            .text = text.text,
+            .x = text.x,
+            .y = text.y,
+            .color = text.color,
+            .scale = text.scale
+        });
     }
 
     return snapshot;
