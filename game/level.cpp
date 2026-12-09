@@ -3,16 +3,15 @@
 #include <utility>
 
 namespace game {
-
-Level::Level(Map map) : map(std::move(map)) {}
+Level::Level(Map map) : map(std::move(map)) {
+}
 
 void Level::reset(engine::ecs::World& world) {
-    world = engine::ecs::World{};
-    robots = map.create(world);
+	world = engine::ecs::World{};
+	robots = map.create(world);
 }
 
 const std::vector<engine::ecs::Entity>& Level::getRobots() const {
-    return robots;
+	return robots;
 }
-
 }

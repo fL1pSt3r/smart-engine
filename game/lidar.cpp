@@ -8,40 +8,32 @@
 #include "ecs/world.hpp"
 #include "geometry/collision.hpp"
 
-
-
 namespace game {
-    void Lidar::update(engine::ecs::World &world, const float) {
-        auto walls = world.query<engine::ecs::Position, engine::ecs::BoxCollider>();
+void Lidar::update(engine::ecs::World& world, const float) {
+	auto walls = world.query<engine::ecs::Position, engine::ecs::BoxCollider>();
 
-        for (auto [entity, pos, rot, lid] : world.query<engine::ecs::Position, engine::ecs::Rotation, game::ecs::Lidar>()) {
+	for (auto [entity, pos, rot, lid]: world.query<engine::ecs::Position, engine::ecs::Rotation, game::ecs::Lidar>()) {
+		lid.distances.assign(lid.rayCount, lid.maxDistance);
 
-            lid.distances.assign(lid.rayCount, lid.maxDistance);
+		for (std::size_t i = 0; i < lid.rayCount; i++) {
+			const float angle = rot.angle + ((2.0f * std::numbers::pi_v<float>) * i) / lid.rayCount;
 
-            for (std::size_t i = 0; i < lid.rayCount; i++) {
+			engine::ecs::Position end{
+				pos.x + std::cos(angle) * lid.maxDistance, pos.y + std::sin(angle) * lid.maxDistance
+			};
 
-                const float angle = rot.angle + ((2.0f * std::numbers::pi_v<float>) * i) / lid.rayCount;
+			for (auto [wallEntity, wallPos, box]: walls) {
+				if (wallEntity == entity) {
+					continue;
+				}
 
-                engine::ecs::Position end {
-                    pos.x + std::cos(angle) * lid.maxDistance,
-                    pos.y + std::sin(angle) *  lid.maxDistance
-                };
+				const auto result = engine::geometry::segmentBoxHit(pos, end, wallPos, box);
 
-
-                for (auto [wallEntity, wallPos, box] : walls) {
-                    if (wallEntity == entity) {
-                        continue;
-                    }
-
-                    const auto result = engine::geometry::segmentBoxHit(pos, end, wallPos, box);
-
-                    if (result) {
-                        lid.distances[i] = std::min(lid.distances[i], lid.maxDistance * *result);
-                    }
-                }
-
-
-            }
-        }
-    }
+				if (result) {
+					lid.distances[i] = std::min(lid.distances[i], lid.maxDistance * *result);
+				}
+			}
+		}
+	}
+}
 }

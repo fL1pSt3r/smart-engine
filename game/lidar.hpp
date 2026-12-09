@@ -8,6 +8,6 @@
 namespace game {
 class Lidar {
 public:
-    static void update(engine::ecs::World& world, float dt);
+	static void update(engine::ecs::World& world, float dt);
 };
 } // game
