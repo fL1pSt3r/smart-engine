@@ -4,7 +4,7 @@
 
 namespace game {
 
-Level::Level(engine::systems::Map map) : map(std::move(map)) {}
+Level::Level(Map map) : map(std::move(map)) {}
 
 void Level::reset(engine::ecs::World& world) {
     world = engine::ecs::World{};

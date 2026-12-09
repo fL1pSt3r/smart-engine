@@ -2,6 +2,7 @@
 #define SMART_ENGINE_COMPONENTS_HPP
 
 #include <string>
+#include <vector>
 
 namespace engine::ecs {
     struct Position {
@@ -36,19 +37,21 @@ namespace engine::ecs {
         float halfHeight = 0.f;
     };
 
-    struct GoalArea {
-        float radius = 0.2f;
-    };
-
-    struct GoalProgress {
-        bool reached = false;
-    };
-
     struct Color {
         unsigned char r = 255;
         unsigned char g = 255;
         unsigned char b = 255;
         unsigned char a = 255;
+    };
+
+    struct Line {
+        Position start;
+        Position end;
+        Color color;
+    };
+
+    struct LinesVisual {
+        std::vector<Line> lines;
     };
 
     struct TextVisual {

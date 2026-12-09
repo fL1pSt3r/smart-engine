@@ -16,7 +16,6 @@ add_library(engine STATIC
         engine/geometry/collision.cpp
         engine/runtime/runtime.cpp
         engine/systems/differential_drive.cpp
-        engine/systems/map.cpp
 )
 
 target_link_libraries(engine PUBLIC Threads::Threads)
@@ -31,10 +30,22 @@ target_link_libraries(world_tests PRIVATE engine)
 add_executable(collision_tests tests/collision_tests.cpp)
 target_link_libraries(collision_tests PRIVATE engine)
 
-add_executable(finish_tests tests/finish_tests.cpp game/finish.cpp game/level.cpp engine/renderer/snapshots.cpp)
+add_executable(finish_tests tests/finish_tests.cpp game/finish.cpp game/level.cpp game/map.cpp engine/renderer/snapshots.cpp)
 target_link_libraries(finish_tests PRIVATE engine)
 
-foreach(target engine world_tests collision_tests finish_tests)
+add_executable(robot_tests
+        tests/robot_tests.cpp
+        game/control.cpp
+        game/finish.cpp
+        game/level.cpp
+        game/map.cpp
+        game/lidar.cpp
+        game/robot_visuals.cpp
+        engine/renderer/snapshots.cpp
+)
+target_link_libraries(robot_tests PRIVATE engine)
+
+foreach(target engine world_tests collision_tests finish_tests robot_tests)
     target_compile_options(${target} PRIVATE
             -Wall -Wextra -Wpedantic
     )
@@ -58,7 +69,15 @@ if(SMART_ENGINE_BUILD_GAME)
     target_link_libraries(engine_graphics PUBLIC engine PRIVATE SDL3::SDL3)
     target_compile_options(engine_graphics PRIVATE -Wall -Wextra -Wpedantic)
 
-    add_executable(robot_game game/main.cpp game/finish.cpp game/level.cpp)
+    add_executable(robot_game
+            game/main.cpp
+            game/finish.cpp
+            game/level.cpp
+            game/map.cpp
+            game/lidar.cpp
+            game/control.cpp
+            game/robot_visuals.cpp
+    )
     target_link_libraries(robot_game PRIVATE engine_graphics SDL3::SDL3 Threads::Threads)
     target_compile_options(robot_game PRIVATE -Wall -Wextra -Wpedantic)
 endif()

@@ -21,6 +21,18 @@ RenderSnapshot buildRenderSnapshot(ecs::World& world) {
         );
     }
 
+    for (auto [entity, visual] : world.query<ecs::LinesVisual>()) {
+        for (const auto& line : visual.lines) {
+            snapshot.lines.push_back(RenderLine{
+                .x1 = line.start.x,
+                .y1 = line.start.y,
+                .x2 = line.end.x,
+                .y2 = line.end.y,
+                .color = line.color
+            });
+        }
+    }
+
     for (auto [entity, pos, point] : world.query<ecs::Position, ecs::PointVisual>()) {
         snapshot.points.push_back(
             RenderPoint{

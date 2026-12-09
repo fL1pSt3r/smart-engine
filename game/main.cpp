@@ -1,24 +1,26 @@
-#include <algorithm>
-#include <cmath>
 #include <exception>
 #include <iostream>
 #include <vector>
 
 #include "ecs/components.hpp"
 #include "finish.hpp"
+#include "control.hpp"
+#include "robot_visuals.hpp"
+#include "systems/differential_drive.hpp"
 #include "level.hpp"
+#include "lidar.hpp"
 #include "platform/platform.hpp"
 #include "renderer/renderer.hpp"
 #include "simulation/simulation.hpp"
 #include "systems/movement.hpp"
-#include "systems/map.hpp"
+#include "map.hpp"
 #include "renderer/snapshots.hpp"
 #include "runtime/runtime.hpp"
 
 using namespace engine;
 
-systems::Map createMap() {
-    systems::Map map;
+game::Map createMap() {
+    game::Map map;
 
     // границы карты
     map.addWall({{-1.8f, 0.0f}, {0.05f, 1.25f}});
@@ -49,35 +51,16 @@ systems::Map createMap() {
     return map;
 }
 
-struct ControlState {
-    float x = 0.0f;
-    float y = 0.0f;
-};
+game::ControlState readControl(const Platform& platform) {
+    float forward = platform.isKeyDown(Keys::W) - platform.isKeyDown(Keys::S);
+    float turn = platform.isKeyDown(Keys::A) - platform.isKeyDown(Keys::D);
 
-ControlState readControl(const Platform& platform) {
-    float x = platform.isKeyDown(Keys::D) - platform.isKeyDown(Keys::A);
-    float y = platform.isKeyDown(Keys::W) - platform.isKeyDown(Keys::S);
-
-    // Клавиатура работает и при подключённом геймпаде.
-    if (platform.hasGamepad() && x == 0.0f && y == 0.0f) {
-        x = platform.getGamepadAxis(GamepadAxis::LeftX);
-        y = -platform.getGamepadAxis(GamepadAxis::LeftY);
+    if (platform.hasGamepad() && forward == 0.0f && turn == 0.0f) {
+        forward = -platform.getGamepadAxis(GamepadAxis::LeftY);
+        turn = -platform.getGamepadAxis(GamepadAxis::LeftX);
     }
 
-    const float scale = std::max(1.0f, std::hypot(x, y));
-    return ControlState{.x = x / scale, .y = y / scale};
-}
-
-void updateRobotControl(ecs::World& world, ecs::Entity robot, const ControlState& control) {
-    constexpr float maxSpeed = 0.5f;
-    auto& velocity = world.getComponent<ecs::Velocity>(robot);
-    if (world.getComponent<ecs::GoalProgress>(robot).reached) {
-        velocity = {};
-        return;
-    }
-
-    velocity.x = control.x * maxSpeed;
-    velocity.y = control.y * maxSpeed;
+    return {.forward = forward, .turn = turn};
 }
 
 int main() {
@@ -90,8 +73,11 @@ int main() {
         game::Level level(createMap());
         level.reset(simulation.getWorld());
 
+        simulation.addSystem(systems::DifferentialDrive::update);
         simulation.addSystem(systems::Movement::update);
         simulation.addSystem(game::Finish::update);
+        simulation.addSystem(game::Lidar::update);
+        simulation.addSystem(game::RobotVisuals::update);
         Runtime runtime(simulation);
         runtime.start();
 
@@ -106,7 +92,7 @@ int main() {
 
             runtime.setBeforeStep([&level, input](ecs::World& world) {
                 for (const auto robot : level.getRobots()) {
-                    updateRobotControl(world, robot, input);
+                    game::updateRobotControl(world, robot, input);
                 }
             });
 

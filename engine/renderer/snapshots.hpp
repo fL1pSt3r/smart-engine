@@ -13,6 +13,14 @@ struct RenderPoint {
     ecs::Color color;
 };
 
+struct RenderLine {
+    float x1;
+    float y1;
+    float x2;
+    float y2;
+    ecs::Color color;
+};
+
 struct RenderBox {
     float x;
     float y;
@@ -38,6 +46,7 @@ struct RenderText {
 
 struct RenderSnapshot {
     std::vector<RenderPoint> points;
+    std::vector<RenderLine> lines;
     std::vector<RenderBox> boxes;
     std::vector<RenderCircle> circles;
     std::vector<RenderText> texts;

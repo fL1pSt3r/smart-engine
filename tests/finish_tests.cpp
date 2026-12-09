@@ -6,7 +6,7 @@
 #include <thread>
 #include "renderer/snapshots.hpp"
 #include "simulation/simulation.hpp"
-#include "systems/map.hpp"
+#include "../game/map.hpp"
 #include "systems/movement.hpp"
 
 #include <cmath>
@@ -21,12 +21,12 @@ void check(bool condition, const char* message) {
 
 void checkPosition(ecs::Position position, float radius, bool expected) {
     ecs::World world;
-    systems::Map map;
+    game::Map map;
     map.addGoal({{0.0f, 0.0f}, {0.5f}});
     map.addRobot({position, radius});
     const auto robots = map.create(world);
     game::Finish::update(world, 0.0f);
-    check(world.getComponent<ecs::GoalProgress>(robots[0]).reached == expected,
+    check(world.getComponent<game::ecs::GoalProgress>(robots[0]).reached == expected,
           "Whole body must fit in circular goal");
     check((buildRenderSnapshot(world).texts.size() == 1) == expected, "Result must reach snapshot");
 }
@@ -43,7 +43,7 @@ int main() {
 
         Simulation simulation;
         auto& world = simulation.getWorld();
-        systems::Map map;
+        game::Map map;
         map.addGoal({{-5.0f, -5.0f}, {0.5f}});
         map.addGoal({{0.0f, 0.0f}, {0.5f}});
         map.addRobot({{-0.3f, 0.0f}, 0.25f});
@@ -54,16 +54,16 @@ int main() {
         simulation.addSystem(systems::Movement::update);
         simulation.addSystem(game::Finish::update);
         simulation.step();
-        check(world.getComponent<ecs::GoalProgress>(robots[0]).reached,
+        check(world.getComponent<game::ecs::GoalProgress>(robots[0]).reached,
               "Finish checked after movement; goal must not block robot");
-        check(!world.getComponent<ecs::GoalProgress>(robots[1]).reached, "Independent robot results");
+        check(!world.getComponent<game::ecs::GoalProgress>(robots[1]).reached, "Independent robot results");
         check(velocity.x == 0.0f && velocity.y == 0.0f, "Stop on finish");
         const auto stopped = world.getComponent<ecs::Position>(robots[0]);
         simulation.step();
         check(world.getComponent<ecs::Position>(robots[0]).x == stopped.x, "Stay stopped next step");
-        check(world.getComponent<ecs::GoalProgress>(robots[0]).reached, "Persistent success");
+        check(world.getComponent<game::ecs::GoalProgress>(robots[0]).reached, "Persistent success");
 
-        for (auto [entity, pos, area] : world.query<ecs::Position, ecs::GoalArea>()) {
+        for (auto [entity, pos, area] : world.query<ecs::Position, game::ecs::GoalArea>()) {
             check(!world.hasComponent<ecs::CircleCollider>(entity)
                   && !world.hasComponent<ecs::BoxCollider>(entity), "Non-blocking goal");
             const auto& visual = world.getComponent<ecs::CircleVisual>(entity);
@@ -75,11 +75,11 @@ int main() {
         check(snapshot.circles[0].color.g == 220, "Goal rendered below robot");
 
         ecs::World empty;
-        systems::Map noGoals;
+        game::Map noGoals;
         noGoals.addRobot({{0.0f, 0.0f}, 0.25f});
         const auto alone = noGoals.create(empty);
         game::Finish::update(empty, 0.0f);
-        check(!empty.getComponent<ecs::GoalProgress>(alone[0]).reached, "No goal means no success");
+        check(!empty.getComponent<game::ecs::GoalProgress>(alone[0]).reached, "No goal means no success");
         check(buildRenderSnapshot(empty).texts.empty(), "No success message before finish");
         // Тексты копируются в снапшот без зависимости от игрового состояния.
         const auto label = empty.createEntity();
@@ -94,7 +94,7 @@ int main() {
               && textSnapshot.texts[0].scale == 3.0f && textSnapshot.texts[0].color.a == 200,
               "Text render parameters");
 
-        systems::Map resetMap;
+        game::Map resetMap;
         resetMap.addWall({{-3.0f, 0.0f}, {0.1f, 1.0f}});
         resetMap.addGoal({{0.0f, 0.0f}, {0.5f}});
         resetMap.addRobot({{-1.0f, 0.0f}, 0.25f});
@@ -111,7 +111,7 @@ int main() {
             check(world.getComponent<ecs::Position>(robot).x == -1.0f, "Initial position restored");
             const auto v = world.getComponent<ecs::Velocity>(robot);
             check(v.x == 0.0f && v.y == 0.0f, "Initial velocity restored");
-            check(!world.getComponent<ecs::GoalProgress>(robot).reached, "Finish state reset");
+            check(!world.getComponent<game::ecs::GoalProgress>(robot).reached, "Finish state reset");
             const auto fresh = buildRenderSnapshot(world);
             check(fresh.texts.empty() && fresh.boxes.size() == 1 && fresh.circles.size() == 2,
                   "Restart removes text without duplicating scene");

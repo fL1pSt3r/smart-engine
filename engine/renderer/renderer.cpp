@@ -85,6 +85,13 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
         }
     }
 
+    for (const auto [x1, y1, x2, y2, color] : snapshot.lines) {
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+        SDL_RenderLine(renderer,
+            originX + x1 * pixelsPerUnit, originY - y1 * pixelsPerUnit,
+            originX + x2 * pixelsPerUnit, originY - y2 * pixelsPerUnit);
+    }
+
     float scaleX = 1.0f;
     float scaleY = 1.0f;
     SDL_GetRenderScale(renderer, &scaleX, &scaleY);

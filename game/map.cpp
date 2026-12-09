@@ -5,9 +5,10 @@
 #include "map.hpp"
 
 #include "ecs/world.hpp"
+#include "components.hpp"
 
 
-namespace engine::systems {
+namespace game {
 
     void Map::addWall(const WallDescription& wall) {
         walls.push_back(wall);
@@ -21,7 +22,7 @@ namespace engine::systems {
         goals.push_back(goal);
     }
 
-    std::vector<ecs::Entity> Map::create(ecs::World& world) const {
+    std::vector<engine::ecs::Entity> Map::create(engine::ecs::World& world) const {
         for (const auto& wall : walls) {
             const auto entity = world.createEntity();
             world.addComponent(entity, wall.position);
@@ -36,15 +37,19 @@ namespace engine::systems {
             world.addComponent(entity, goal.visual);
         }
 
-        std::vector<ecs::Entity> createdRobots;
+        std::vector<engine::ecs::Entity> createdRobots;
         createdRobots.reserve(robots.size());
 
         for (const auto& robot : robots) {
             const auto entity = world.createEntity();
             world.addComponent(entity, robot.position);
-            world.addComponent(entity, ecs::Velocity{});
-            world.addComponent(entity, ecs::GoalProgress{});
-            world.addComponent(entity, ecs::CircleCollider{.radius = robot.radius});
+            world.addComponent(entity, engine::ecs::Velocity{});
+            world.addComponent(entity, game::ecs::GoalProgress{});
+            world.addComponent(entity, game::ecs::Lidar{});
+            world.addComponent(entity, engine::ecs::Rotation{});
+            world.addComponent(entity, engine::ecs::LinesVisual{});
+            world.addComponent(entity, engine::ecs::DifferentialDrive{});
+            world.addComponent(entity, engine::ecs::CircleCollider{.radius = robot.radius});
             world.addComponent(entity, robot.visual);
 
             createdRobots.push_back(entity);
