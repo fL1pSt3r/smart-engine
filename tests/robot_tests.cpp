@@ -3,6 +3,7 @@
 #include "../game/finish.hpp"
 #include "../game/level.hpp"
 #include "../game/lidar.hpp"
+#include "../game/observation.hpp"
 #include "../game/robot_visuals.hpp"
 #include "renderer/snapshots.hpp"
 #include "systems/differential_drive.hpp"
@@ -10,6 +11,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 
 namespace e = engine::ecs;
@@ -22,8 +24,35 @@ bool near(float a, float b) { return std::abs(a - b) < 0.0001f; }
 
 int main() {
 	try {
-		game::Map map;
-		map.addRobot({{0, 0}, 0.1f});
+		{
+			e::World world;
+			const auto robot = world.createEntity();
+			world.addComponent(robot, e::Position{1, 2});
+			world.addComponent(robot, e::Rotation{});
+			world.addComponent(robot, game::ecs::Lidar{});
+			const auto goal = world.createEntity();
+			world.addComponent(goal, e::Position{4, 6});
+			game::Lidar::update(world, 0);
+			const auto observation = game::observeRobot(world, robot, goal);
+			check(near(observation.goalDistance, 5), "Observation distance between centers");
+			check(near(observation.goalAngle, std::atan2(4.0f, 3.0f)), "Goal on left has positive angle");
+			check(observation.distances.size() == 32 && near(observation.distances.front(), 1.5f),
+				"Observation contains updated lidar");
+			world.getComponent<game::ecs::Lidar>(robot).distances[0] = 0;
+			check(near(observation.distances.front(), 1.5f), "Observation owns lidar distances");
+			world.getComponent<e::Position>(goal) = {2, 1};
+			check(near(game::observeRobot(world, robot, goal).goalAngle, -std::numbers::pi_v<float> / 4),
+				"Goal on right has negative angle");
+			world.getComponent<e::Rotation>(robot).angle = 2.0f * std::numbers::pi_v<float>;
+			check(near(game::observeRobot(world, robot, goal).goalAngle, -std::numbers::pi_v<float> / 4),
+				"Relative angle wraps after full turn");
+			world.getComponent<e::Position>(goal) = {1, 2};
+			const auto coincident = game::observeRobot(world, robot, goal);
+			check(coincident.goalDistance == 0 && coincident.goalAngle == 0, "Coincident centers have zero angle");
+		}
+
+		engine::Map map;
+		map.add(game::createRobotDescription({{0, 0}, 0.1f}));
 		game::Level level(map);
 		e::World world;
 		auto reset = [&] {
@@ -68,19 +97,19 @@ int main() {
 		game::Lidar::update(world, 0);
 		game::RobotVisuals::update(world, 0);
 		auto snapshot = engine::buildRenderSnapshot(world);
-		check(snapshot.lines.size() == 33, "32 rays plus heading");
+		check(snapshot.lines.size() == 32, "32 lidar rays");
 		check(near(snapshot.lines.front().x2, 0.25f), "Ray ends on wall");
-		check(near(snapshot.lines.back().x2, 0.3f) && snapshot.lines.back().color.r == 255,
-			"White heading follows robot position");
+		check(near(snapshot.lines.front().x1, 0.15f) && snapshot.lines.front().color.g == 220,
+			"Lidar rays start at robot position");
 		world.getComponent<e::Rotation>(robot).angle = 1.57079632679f;
 		game::Lidar::update(world, 0);
 		game::RobotVisuals::update(world, 0);
 		const auto rotated = engine::buildRenderSnapshot(world);
-		check(near(rotated.lines.back().x2, 0.15f) && near(rotated.lines.back().y2, 0.15f),
-			"Heading rotates with body");
-		check(near(snapshot.lines.back().y2, 0), "Snapshot owns its lines");
+		check(near(rotated.lines.front().x2, 0.15f) && near(rotated.lines.front().y2, 1.5f),
+			"Lidar rotates with body");
+		check(near(snapshot.lines.front().y2, 0), "Snapshot owns its lines");
 		game::RobotVisuals::update(world, 0);
-		check(engine::buildRenderSnapshot(world).lines.size() == 33, "Visuals do not accumulate");
+		check(engine::buildRenderSnapshot(world).lines.size() == 32, "Visuals do not accumulate");
 
 		const auto goal = world.createEntity();
 		world.addComponent(goal, e::Position{0.15f, 0});

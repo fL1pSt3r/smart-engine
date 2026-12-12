@@ -26,8 +26,8 @@ Entity World::createEntity() {
 }
 
 bool World::isAlive(const Entity entity) const {
-	return entity.index < entitySlots.size() && entitySlots[entity.index].alive && entitySlots[entity.index].generation
-	       == entity.generation;
+	return entity.index < entitySlots.size() && entitySlots[entity.index].alive
+		&& entitySlots[entity.index].generation == entity.generation;
 }
 
 bool World::destroyEntity(Entity entity) {

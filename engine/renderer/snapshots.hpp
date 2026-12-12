@@ -11,7 +11,7 @@ class World;
 struct RenderPoint {
 	float x;
 	float y;
-	ecs::Color color;
+	Color color;
 };
 
 struct RenderLine {
@@ -19,7 +19,7 @@ struct RenderLine {
 	float y1;
 	float x2;
 	float y2;
-	ecs::Color color;
+	Color color;
 };
 
 struct RenderBox {
@@ -27,22 +27,33 @@ struct RenderBox {
 	float y;
 	float halfWidth;
 	float halfHeight;
-	ecs::Color color;
+	Color color;
 };
 
 struct RenderCircle {
 	float x;
 	float y;
 	float radius;
-	ecs::Color color;
+	Color color;
+};
+
+struct RenderSprite {
+	TextureId texture;
+	float x;
+	float y;
+	float angle;
+	float width;
+	float height;
+	Color color;
 };
 
 struct RenderText {
 	std::string text;
 	float x;
 	float y;
-	ecs::Color color;
+	Color color;
 	float scale;
+	bool screenSpace = true;
 };
 
 struct RenderSnapshot {
@@ -51,6 +62,7 @@ struct RenderSnapshot {
 	std::vector<RenderBox> boxes;
 	std::vector<RenderCircle> circles;
 	std::vector<RenderText> texts;
+	std::vector<RenderSprite> sprites;
 };
 
 RenderSnapshot buildRenderSnapshot(ecs::World& world);

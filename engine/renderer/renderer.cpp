@@ -1,5 +1,7 @@
 #include "renderer.hpp"
 #include "snapshots.hpp"
+#include "assets/assets.hpp"
+#include <numbers>
 
 #include "platform/platform.hpp"
 
@@ -29,8 +31,9 @@ void Renderer::clear() const {
 	SDL_RenderClear(renderer); // заполняет фон
 }
 
+// TODO: Длинная получилась функция, может че то и придумать
 // Отрисовка мира в бекбуфере
-void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
+void Renderer::drawSnapshot(const RenderSnapshot& snapshot, const Assets& assets) const {
 	int width = 0;
 	int height = 0;
 	// получаем размеры окна
@@ -43,17 +46,7 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
 	const float originX = static_cast<float>(width) / 2.0f;
 	const float originY = static_cast<float>(height) / 2.0f;
 
-	// Рисуем прямоугольники
-	for (const auto [x, y, halfWidth, halfHeight, color]: snapshot.boxes) {
-		SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
-		const SDL_FRect rect{
-			.x = originX + (x - halfWidth) * pixelsPerUnit, .y = originY - (y + halfHeight) * pixelsPerUnit,
-			.w = 2.0f * halfWidth * pixelsPerUnit, .h = 2.0f * halfHeight * pixelsPerUnit
-		};
-		SDL_RenderFillRect(renderer, &rect);
-	}
-
-	// Рисуем точки
+	// Примитивы: точка, линия, прямоугольник, круг ( не хватает треугольника еще наверное, или как он? полигон? )
 	for (const auto [x, y, color]: snapshot.points) {
 		SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
 		// Фактически эта точка, но для наглядности делаем ее больше.
@@ -61,6 +54,21 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
 			.x = originX + x * pixelsPerUnit - 4.0f, .y = originY - y * pixelsPerUnit - 4.0f, .w = 4.0f, .h = 4.0f
 		};
 		SDL_RenderFillRect(renderer, &marker);
+	}
+
+	for (const auto [x1, y1, x2, y2, color]: snapshot.lines) {
+		SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+		SDL_RenderLine(renderer, originX + x1 * pixelsPerUnit, originY - y1 * pixelsPerUnit,
+			originX + x2 * pixelsPerUnit, originY - y2 * pixelsPerUnit);
+	}
+
+	for (const auto [x, y, halfWidth, halfHeight, color]: snapshot.boxes) {
+		SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+		const SDL_FRect rect{
+			.x = originX + (x - halfWidth) * pixelsPerUnit, .y = originY - (y + halfHeight) * pixelsPerUnit,
+			.w = 2.0f * halfWidth * pixelsPerUnit, .h = 2.0f * halfHeight * pixelsPerUnit
+		};
+		SDL_RenderFillRect(renderer, &rect);
 	}
 
 	for (const auto [x, y, radius, color]: snapshot.circles) {
@@ -80,12 +88,27 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
 		}
 	}
 
-	for (const auto [x1, y1, x2, y2, color]: snapshot.lines) {
-		SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
-		SDL_RenderLine(renderer, originX + x1 * pixelsPerUnit, originY - y1 * pixelsPerUnit,
-			originX + x2 * pixelsPerUnit, originY - y2 * pixelsPerUnit);
+	// Текстуры
+	for (const auto& sprite: snapshot.sprites) {
+		auto* texture = assets.getTexture(sprite.texture);
+		if (!SDL_SetTextureColorMod(texture, sprite.color.r, sprite.color.g, sprite.color.b) ||
+		    !SDL_SetTextureAlphaMod(texture, sprite.color.a)) {
+			throw std::runtime_error(std::string("Texture modulation: ") + SDL_GetError());
+		}
+		const SDL_FRect destination{
+			originX + (sprite.x - sprite.width / 2.0f) * pixelsPerUnit,
+			originY - (sprite.y + sprite.height / 2.0f) * pixelsPerUnit,
+			sprite.width * pixelsPerUnit, sprite.height * pixelsPerUnit
+		};
+		// текстура еще должна крутиться
+		// в мире положительный угол против часовой стрелки, у SDL – по часовой.
+		const double degrees = -sprite.angle * 180.0 / std::numbers::pi;
+		if (!SDL_RenderTextureRotated(renderer, texture, nullptr, &destination, degrees, nullptr, SDL_FLIP_NONE)) {
+			throw std::runtime_error(std::string("SDL_RenderTextureRotated: ") + SDL_GetError());
+		}
 	}
 
+	// Текст
 	float scaleX = 1.0f;
 	float scaleY = 1.0f;
 	SDL_GetRenderScale(renderer, &scaleX, &scaleY);
@@ -95,7 +118,9 @@ void Renderer::drawSnapshot(const RenderSnapshot& snapshot) const {
 
 		SDL_SetRenderDrawColor(renderer, text.color.r, text.color.g, text.color.b, text.color.a);
 		SDL_SetRenderScale(renderer, scaleX * text.scale, scaleY * text.scale);
-		SDL_RenderDebugText(renderer, text.x / text.scale, text.y / text.scale, text.text.c_str());
+		const float x = text.screenSpace ? text.x : originX + text.x * pixelsPerUnit;
+		const float y = text.screenSpace ? text.y : originY - text.y * pixelsPerUnit;
+		SDL_RenderDebugText(renderer, x / text.scale, y / text.scale, text.text.c_str());
 	}
 
 	SDL_SetRenderScale(renderer, scaleX, scaleY);

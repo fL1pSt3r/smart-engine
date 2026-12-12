@@ -7,6 +7,7 @@
 #include "ecs/components.hpp"
 
 namespace game {
+// Рисуем лидар тут
 void RobotVisuals::update(engine::ecs::World& world, float) {
 	for (auto [entity, pos, rotation, circle, lidar, visual]: world.query<engine::ecs::Position, engine::ecs::Rotation,
 		     engine::ecs::CircleVisual, ecs::Lidar, engine::ecs::LinesVisual>()) {
@@ -20,13 +21,6 @@ void RobotVisuals::update(engine::ecs::World& world, float) {
 				{80, 220, 100, 255}
 			});
 		}
-
-		// направление корпуса выступает за края
-		const float length = circle.radius * 1.5f;
-		visual.lines.push_back({
-			pos, {pos.x + std::cos(rotation.angle) * length, pos.y + std::sin(rotation.angle) * length},
-			{255, 255, 255, 255}
-		});
 	}
 }
 }

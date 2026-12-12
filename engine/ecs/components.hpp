@@ -4,8 +4,16 @@
 #include <string>
 #include <vector>
 
+#include "renderer/color.hpp"
+#include "assets/asset_id.hpp"
+
 namespace engine::ecs {
 struct Position {
+	float x = 0.0f;
+	float y = 0.0f;
+};
+
+struct ScreenPosition {
 	float x = 0.0f;
 	float y = 0.0f;
 };
@@ -25,6 +33,10 @@ struct DifferentialDrive {
 	float wheelDistance = 0.2f;
 };
 
+//
+// Коллизии
+//
+
 struct PointCollider {
 };
 
@@ -38,11 +50,12 @@ struct BoxCollider {
 	float halfHeight = 0.f;
 };
 
-struct Color {
-	unsigned char r = 255;
-	unsigned char g = 255;
-	unsigned char b = 255;
-	unsigned char a = 255;
+//
+// Визуал
+//
+
+struct PointVisual {
+	Color color = {};
 };
 
 struct Line {
@@ -55,15 +68,9 @@ struct LinesVisual {
 	std::vector<Line> lines;
 };
 
-struct TextVisual {
-	std::string text;
-	float x = 0.0f;
-	float y = 0.0f;
-	Color color = {};
-	float scale = 1.0f;
-};
-
-struct PointVisual {
+struct BoxVisual {
+	float halfWidth = 0.f;
+	float halfHeight = 0.f;
 	Color color = {};
 };
 
@@ -72,11 +79,19 @@ struct CircleVisual {
 	Color color = {};
 };
 
-struct BoxVisual {
-	float halfWidth = 0.f;
-	float halfHeight = 0.f;
+struct SpriteVisual {
+	TextureId texture;
+	float width = 1.0f;
+	float height = 1.0f;
 	Color color = {};
 };
+
+struct TextVisual {
+	std::string text;
+	Color color = {};
+	float scale = 1.0f;
+};
+
 };
 
 #endif //SMART_ENGINE_COMPONENTS_HPP

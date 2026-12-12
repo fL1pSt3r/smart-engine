@@ -1,11 +1,10 @@
-//
-// Created by Петр Буянов on 09.12.2026.
-//
-
 #pragma once
 #include <vector>
 
 namespace game::ecs {
+struct Robot {
+};
+
 struct GoalArea {
 	float radius = 0.2f;
 };

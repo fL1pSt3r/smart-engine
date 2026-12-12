@@ -42,8 +42,9 @@ void Finish::update(engine::ecs::World& world, float) {
 
 	const auto message = world.createEntity();
 	world.addComponent(message, FinishMessage{});
+	world.addComponent(message, engine::ecs::ScreenPosition{16.0f, 16.0f});
 	world.addComponent(message, engine::ecs::TextVisual{
-		.text = "Goal reached", .x = 16.0f, .y = 16.0f, .color = {255, 255, 255, 255}, .scale = 2.0f
+		.text = "Goal reached", .color = {255, 255, 255, 255}, .scale = 2.0f
 	});
 }
 }

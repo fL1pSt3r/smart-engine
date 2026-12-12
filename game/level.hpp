@@ -5,16 +5,17 @@
 #include "map.hpp"
 
 namespace game {
+// уровень владеет картой и роботами, миром НЕ владеет, но управляет
 class Level {
-	Map map;
+	engine::Map map;
 	std::vector<engine::ecs::Entity> robots;
 
 public:
-	explicit Level(Map map);
+	explicit Level(engine::Map map);
 
-	// Вызывается до запуска Runtime или в его потоке через enqueueBeforeStep().
+	// вызывается до запуска Runtime или в его потоке через enqueueBeforeStep(), т.к. создается новый мир.
 	void reset(engine::ecs::World& world);
 
-	const std::vector<engine::ecs::Entity>& getRobots() const;
+	[[nodiscard]] const std::vector<engine::ecs::Entity>& getRobots() const;
 };
 }

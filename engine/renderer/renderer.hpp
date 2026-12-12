@@ -4,9 +4,11 @@ struct SDL_Renderer;
 
 namespace engine {
 class Platform;
+class Assets;
 struct RenderSnapshot;
 
 class Renderer {
+	friend class Assets;
 	SDL_Renderer* renderer = nullptr;
 	bool vsyncEnabled = false;
 
@@ -22,7 +24,7 @@ public:
 
 	void clear() const;
 
-	void drawSnapshot(const RenderSnapshot& snapshot) const;
+	void drawSnapshot(const RenderSnapshot& snapshot, const Assets& assets) const;
 
 	void present() const;
 };

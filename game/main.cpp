@@ -1,48 +1,19 @@
 #include <exception>
 #include <iostream>
-#include <vector>
+#include <filesystem>
+#include <stdexcept>
+#include <SDL3/SDL.h>
 
-#include "ecs/components.hpp"
-#include "finish.hpp"
-#include "control.hpp"
-#include "robot_visuals.hpp"
-#include "systems/differential_drive.hpp"
-#include "level.hpp"
-#include "lidar.hpp"
+#include "assets/assets.hpp"
+
+#include "assets.hpp"
+#include "map.hpp"
+#include "environment.hpp"
 #include "platform/platform.hpp"
 #include "renderer/renderer.hpp"
-#include "simulation/simulation.hpp"
-#include "systems/movement.hpp"
-#include "map.hpp"
-#include "renderer/snapshots.hpp"
 #include "runtime/runtime.hpp"
 
 using namespace engine;
-
-game::Map createMap() {
-	game::Map map;
-
-	// границы карты
-	map.addWall({{-1.8f, 0.0f}, {0.05f, 1.25f}});
-	map.addWall({{1.8f, 0.0f}, {0.05f, 1.25f}});
-	map.addWall({{0.0f, -1.2f}, {1.8f, 0.05f}});
-	map.addWall({{0.0f, 1.2f}, {1.8f, 0.05f}});
-
-	// препятствия
-	for (int row = 0; row < 5; ++row) {
-		map.addWall({
-			.position = {.x = 0.65f, .y = -0.8f + row * 0.4f}, .collider = {.halfWidth = 0.12f, .halfHeight = 0.12f}
-		});
-	}
-
-	// робот
-	map.addRobot({.position = {.x = -0.8f, .y = -0.4f}, .radius = 0.1f});
-
-	// финиш
-	map.addGoal({.position = {.x = 1.3f, .y = 0.8f}, .area = {.radius = 0.2f}});
-
-	return map;
-}
 
 game::ControlState readControl(const Platform& platform) {
 	float forward = platform.isKeyDown(Keys::W) - platform.isKeyDown(Keys::S);
@@ -61,38 +32,33 @@ int main() {
 		Platform platform("Robot Game", 800, 600);
 		Renderer renderer(platform);
 
-		Simulation simulation;
+		Assets assets(renderer);
 
-		game::Level level(createMap());
-		level.reset(simulation.getWorld());
+		const char* basePath = SDL_GetBasePath();
+		if (!basePath) throw std::runtime_error(std::string("SDL_GetBasePath: ") + SDL_GetError());
+		const auto gameAssets = game::loadGameAssets(assets, std::filesystem::path(basePath) / "assets");
 
-		simulation.addSystem(systems::DifferentialDrive::update);
-		simulation.addSystem(systems::Movement::update);
-		simulation.addSystem(game::Finish::update);
-		simulation.addSystem(game::Lidar::update);
-		simulation.addSystem(game::RobotVisuals::update);
-		Runtime runtime(simulation);
+		game::RobotEnvironment environment(game::createDemoMap(gameAssets));
+		Runtime runtime(environment.getSimulation());
 		runtime.start();
 
 		while (runtime.isRunning() && platform.pollEvents()) {
 			const auto input = readControl(platform);
 
 			if (platform.isKeyPressed(Keys::R)) {
-				runtime.enqueueBeforeStep([&level](ecs::World& world) {
-					level.reset(world);
+				runtime.enqueueBeforeStep([&environment](ecs::World&) {
+					environment.reset();
 				});
 			}
 
-			runtime.setBeforeStep([&level, input](ecs::World& world) {
-				for (const auto robot: level.getRobots()) {
-					game::updateRobotControl(world, robot, input);
-				}
+			runtime.setBeforeStep([&environment, input](ecs::World&) {
+				environment.setAction(input);
 			});
 
 			const auto snapshot = runtime.getSnapshot();
 
 			renderer.clear();
-			renderer.drawSnapshot(snapshot);
+			renderer.drawSnapshot(snapshot, assets);
 			renderer.present();
 		}
 

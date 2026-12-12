@@ -21,10 +21,11 @@ void check(bool condition, const char* message) {
 
 void checkPosition(ecs::Position position, float radius, bool expected) {
 	ecs::World world;
-	game::Map map;
-	map.addGoal({{0.0f, 0.0f}, {0.5f}});
-	map.addRobot({position, radius});
-	const auto robots = map.create(world);
+	engine::Map map;
+	map.add(game::createGoalDescription({{0.0f, 0.0f}, {0.5f}}));
+	map.add(game::createRobotDescription({position, radius}));
+	auto robots = map.create(world);
+	std::erase_if(robots, [&](ecs::Entity entity) { return !world.hasComponent<game::ecs::Robot>(entity); });
 	game::Finish::update(world, 0.0f);
 	check(world.getComponent<game::ecs::GoalProgress>(robots[0]).reached == expected,
 		"Whole body must fit in circular goal");
@@ -43,12 +44,13 @@ int main() {
 
 		Simulation simulation;
 		auto& world = simulation.getWorld();
-		game::Map map;
-		map.addGoal({{-5.0f, -5.0f}, {0.5f}});
-		map.addGoal({{0.0f, 0.0f}, {0.5f}});
-		map.addRobot({{-0.3f, 0.0f}, 0.25f});
-		map.addRobot({{2.0f, 0.0f}, 0.25f});
-		const auto robots = map.create(world);
+		engine::Map map;
+		map.add(game::createGoalDescription({{-5.0f, -5.0f}, {0.5f}}));
+		map.add(game::createGoalDescription({{0.0f, 0.0f}, {0.5f}}));
+		map.add(game::createRobotDescription({{-0.3f, 0.0f}, 0.25f}));
+		map.add(game::createRobotDescription({{2.0f, 0.0f}, 0.25f}));
+		auto robots = map.create(world);
+		std::erase_if(robots, [&](ecs::Entity entity) { return !world.hasComponent<game::ecs::Robot>(entity); });
 		auto& velocity = world.getComponent<ecs::Velocity>(robots[0]);
 		velocity = {6.0f, 0.0f};
 		simulation.addSystem(systems::Movement::update);
@@ -75,27 +77,28 @@ int main() {
 		check(snapshot.circles[0].color.g == 220, "Goal rendered below robot");
 
 		ecs::World empty;
-		game::Map noGoals;
-		noGoals.addRobot({{0.0f, 0.0f}, 0.25f});
+		engine::Map noGoals;
+		noGoals.add(game::createRobotDescription({{0.0f, 0.0f}, 0.25f}));
 		const auto alone = noGoals.create(empty);
 		game::Finish::update(empty, 0.0f);
 		check(!empty.getComponent<game::ecs::GoalProgress>(alone[0]).reached, "No goal means no success");
 		check(buildRenderSnapshot(empty).texts.empty(), "No success message before finish");
 		// Тексты копируются в снапшот без зависимости от игрового состояния.
 		const auto label = empty.createEntity();
-		empty.addComponent(label, ecs::TextVisual{"Any text", 30.0f, 50.0f, {10, 20, 30, 200}, 3.0f});
+		empty.addComponent(label, ecs::ScreenPosition{30.0f, 50.0f});
+		empty.addComponent(label, ecs::TextVisual{"Any text", {10, 20, 30, 200}, 3.0f});
 		const auto textSnapshot = buildRenderSnapshot(empty);
 		auto& text = empty.getComponent<ecs::TextVisual>(label);
 		text.text = "Changed";
-		text.x = 100.0f;
+		empty.getComponent<ecs::ScreenPosition>(label).x = 100.0f;
 		check(textSnapshot.texts.size() == 1 && textSnapshot.texts[0].text == "Any text", "Snapshot owns its text");
 		check(textSnapshot.texts[0].x == 30.0f && textSnapshot.texts[0].y == 50.0f && textSnapshot.texts[0].scale ==
 		      3.0f && textSnapshot.texts[0].color.a == 200, "Text render parameters");
 
-		game::Map resetMap;
-		resetMap.addWall({{-3.0f, 0.0f}, {0.1f, 1.0f}});
-		resetMap.addGoal({{0.0f, 0.0f}, {0.5f}});
-		resetMap.addRobot({{-1.0f, 0.0f}, 0.25f});
+		engine::Map resetMap;
+		resetMap.add(game::createWallDescription({{-3.0f, 0.0f}, {0.1f, 1.0f}}));
+		resetMap.add(game::createGoalDescription({{0.0f, 0.0f}, {0.5f}}));
+		resetMap.add(game::createRobotDescription({{-1.0f, 0.0f}, 0.25f}));
 		game::Level level(resetMap);
 		level.reset(world);
 		auto robot = level.getRobots()[0];
